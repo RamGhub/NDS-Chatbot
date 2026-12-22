@@ -23,7 +23,7 @@ header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex');
 
-const CHATBOT_VERSION = '2.0';
+const CHATBOT_VERSION = '2.1';
 
 function out(int $code, array $body): void { http_response_code($code); echo json_encode($body); exit; }
 function clip(string $v, int $max): string { $v = trim($v); return function_exists('mb_substr') ? mb_substr($v, 0, $max) : substr($v, 0, $max); }
@@ -154,13 +154,18 @@ function leadEmail(string $data, array &$x, string $reason): void {
     global $BOT;
     $l = $x['lead'];
     $hot = !empty($x['hot']);
-    $subject = ($hot ? 'HOT lead' : "{$BOT} lead") . ': ' . ($l['company'] !== '' ? $l['company'] : $l['domain']) . ' - ' . $l['name'];
+    $l += ['phone' => '', 'email' => '', 'company' => '', 'need' => '', 'domain' => ''];
+    $who = $l['company'] !== '' ? $l['company'] : ($l['phone'] !== '' ? $l['phone'] : $l['domain']);
+    $subject = ($hot ? 'HOT lead' : "{$BOT} lead") . ': ' . $who . ' - ' . $l['name'];
     if ($reason === 'update') $subject .= ' (chat transcript)';
-    $body = "Name: {$l['name']}\nEmail: {$l['email']}\nCompany: {$l['company']}\nLooking for: {$l['need']}\n"
+    $lines = ['Name' => $l['name'], 'Mobile' => $l['phone'], 'Email' => $l['email'], 'Company' => $l['company'], 'Looking for' => $l['need']];
+    $body = '';
+    foreach ($lines as $k => $val) if ($val !== '') $body .= "{$k}: {$val}\n";
+    $body .= ""
           . ($hot ? "Asked to talk to the team / pricing: yes\n" : '')
           . 'Chat started: ' . date('d M Y H:i T', (int)$x['created']) . "\nPage: " . ($x['page'] ?? '') . "\n\n--- Conversation ---\n\n" . transcript($x)
-          . "\n\n-- Sent by {$BOT}, the website AI assistant. Reply to this email to reach the visitor.";
-    if (sendMail($subject, $body, $l['email'], $l['name'])) {
+          . "\n\n-- Sent by {$BOT}, the website AI assistant." . ($l['email'] !== '' ? ' Reply to this email to reach the visitor.' : ' Call or WhatsApp the visitor on the mobile number above.');
+    if (sendMail($subject, $body, $l['email'] !== '' ? $l['email'] : '', $l['name'])) {
         $x['emailed_msgs'] = count($x['msgs']);
         $x['emailed_at'] = time();
         saveChat($data, $x);
@@ -296,11 +301,26 @@ function callModel(array $messages): array {
 // ---------------------------------------------------------------- actions
 $FREE = (int)c('free_questions', 3);
 
+/** Details-form fields: 'required', 'optional' or 'off'. Default = business lead form (as on Nova). */
+function leadFields(): array {
+    $f = array_replace(['name' => 'required', 'phone' => 'off', 'email' => 'required', 'company' => 'required', 'need' => 'required'], (array)c('lead_fields', []));
+    return array_filter($f, fn($v) => $v === 'required' || $v === 'optional');
+}
+function formSpec(): array {
+    $labels = ['name' => 'Your name', 'phone' => 'Mobile number', 'company' => 'Company', 'need' => 'What are you looking for?',
+               'email' => c('business_email_only', true) ? 'Work email (not Gmail, Yahoo etc.)' : 'Email'];
+    $labels = array_replace($labels, (array)c('field_labels', []));
+    $spec = [];
+    foreach (leadFields() as $k => $v) $spec[] = ['name' => $k, 'required' => $v === 'required', 'label' => $labels[$k] . ($v === 'optional' ? ' (optional)' : '')];
+    return ['title' => (string)c('form_title', 'Tell us a little about you'), 'fields' => $spec];
+}
+function contactOf(array $l): string { return $l['phone'] !== '' ? ($l['email'] !== '' ? "{$l['phone']} or {$l['email']}" : $l['phone']) : $l['email']; }
+
 if ($action === 'start') {
     $x = ['id' => bin2hex(random_bytes(16)), 'created' => $now, 'updated' => $now, 'ip' => $ipKey, 'page' => oneLine((string)($in['page'] ?? ''), 200),
           'msgs' => [], 'q' => 0, 'lead' => null, 'hot' => false, 'emailed_msgs' => 0];
     saveChat($data, $x);
-    out(200, ['ok' => true, 'sid' => $x['id'], 'reply' => $MSG_WELCOME, 'free' => $FREE]);
+    out(200, ['ok' => true, 'sid' => $x['id'], 'reply' => $MSG_WELCOME, 'free' => $FREE, 'form' => formSpec()]);
 }
 
 $x = loadChat($data, (string)($in['sid'] ?? ''));
@@ -315,36 +335,48 @@ if ($action === 'handoff') {
     if (empty($x['lead'])) out(200, ['ok' => true, 'gate' => true, 'reply' => "I'll pass your details to our team. Please fill in the short form below."]);
     $x['hot'] = true; $x['updated'] = $now; saveChat($data, $x);
     leadEmail($data, $x, 'hot');
-    out(200, ['ok' => true, 'reply' => "Done. I've passed your details and our conversation to the team; they'll reply to {$x['lead']['email']} by email."]);
+    out(200, ['ok' => true, 'reply' => "Done. I've passed your details and our conversation to the team; they'll contact you on " . contactOf($x['lead']) . '.']);
 }
 
 if ($action === 'lead') {
     if (oneLine((string)($in['botcheck'] ?? ''), 50) !== '') out(200, ['ok' => true]);
-    $name = oneLine((string)($in['name'] ?? ''), 80);
-    $email = strtolower(oneLine((string)($in['email'] ?? ''), 150));
-    $company = oneLine((string)($in['company'] ?? ''), 120);
-    $need = oneLine((string)($in['need'] ?? ''), 300);
-    if ($name === '' || $company === '' || $need === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) out(422, ['ok' => false, 'error' => 'invalid']);
-    if (preg_match('~(https?://|www\.|<\s*a[\s>])~i', $name . ' ' . $company . ' ' . $need)) out(422, ['ok' => false, 'error' => 'links']);
-    $domain = substr((string)strrchr($email, '@'), 1);
-    if (c('business_email_only', true)) {
-        $free = "\n" . (string)@file_get_contents(__DIR__ . '/data/free-domains.txt');
-        $parts = explode('.', $domain);
-        for ($i = 0; $i < count($parts) - 1; $i++) {
-            if (strpos($free, "\n" . implode('.', array_slice($parts, $i)) . "\n") !== false) out(422, ['ok' => false, 'error' => 'free_email']);
-        }
+    $fields = leadFields();
+    $v = [];
+    foreach (['name' => 80, 'phone' => 20, 'email' => 150, 'company' => 120, 'need' => 300] as $k => $max) $v[$k] = isset($fields[$k]) ? oneLine((string)($in[$k] ?? ''), $max) : '';
+    $v['email'] = strtolower($v['email']);
+    foreach ($fields as $k => $req) if ($req === 'required' && $v[$k] === '') out(422, ['ok' => false, 'error' => 'invalid']);
+    if (preg_match('~(https?://|www\.|<\s*a[\s>])~i', $v['name'] . ' ' . $v['company'] . ' ' . $v['need'])) out(422, ['ok' => false, 'error' => 'links']);
+    $phoneKey = '';
+    if ($v['phone'] !== '') {
+        $digits = preg_replace('/[\s\-().]/', '', $v['phone']);
+        if (!preg_match((string)c('phone_pattern', '/^(?:\+?91|0)?[6-9]\d{9}$/'), $digits)) out(422, ['ok' => false, 'error' => 'bad_phone']);
+        $v['phone'] = $digits;
+        $phoneKey = substr(hash('sha256', 'cb-ph|' . substr($digits, -10)), 0, 24);
     }
-    if (!$dev && !checkdnsrr($domain, 'MX') && !checkdnsrr($domain, 'A')) out(422, ['ok' => false, 'error' => 'bad_domain']);
-    $domKey = substr(hash('sha256', 'cb-dom|' . $domain), 0, 24);
-    if (bump($data, 'l-' . $ipKey, 86400, false) >= (int)c('leads_per_ip_day', 3) || bump($data, 'ld-' . $domKey, 86400, false) >= (int)c('leads_per_domain_day', 5)) out(429, ['ok' => false, 'error' => 'too_many']);
-    bump($data, 'l-' . $ipKey, 86400);
-    bump($data, 'ld-' . $domKey, 86400);
-    $x['lead'] = ['name' => $name, 'email' => $email, 'company' => $company, 'need' => $need, 'domain' => $domain, 'at' => $now];
+    $domain = '';
+    if ($v['email'] !== '') {
+        if (!filter_var($v['email'], FILTER_VALIDATE_EMAIL)) out(422, ['ok' => false, 'error' => 'invalid']);
+        $domain = substr((string)strrchr($v['email'], '@'), 1);
+        if (c('business_email_only', true)) {
+            $free = "\n" . (string)@file_get_contents(__DIR__ . '/data/free-domains.txt');
+            $parts = explode('.', $domain);
+            for ($i = 0; $i < count($parts) - 1; $i++) {
+                if (strpos($free, "\n" . implode('.', array_slice($parts, $i)) . "\n") !== false) out(422, ['ok' => false, 'error' => 'free_email']);
+            }
+        }
+        if (!$dev && !checkdnsrr($domain, 'MX') && !checkdnsrr($domain, 'A')) out(422, ['ok' => false, 'error' => 'bad_domain']);
+    }
+    $checks = ['l-' . $ipKey => (int)c('leads_per_ip_day', 3)];
+    if ($domain !== '' && c('business_email_only', true)) $checks['ld-' . substr(hash('sha256', 'cb-dom|' . $domain), 0, 24)] = (int)c('leads_per_domain_day', 5);
+    if ($phoneKey !== '') $checks['lp-' . $phoneKey] = (int)c('leads_per_phone_day', 3);
+    foreach ($checks as $k => $max) if (bump($data, $k, 86400, false) >= $max) out(429, ['ok' => false, 'error' => 'too_many']);
+    foreach ($checks as $k => $max) bump($data, $k, 86400);
+    $x['lead'] = $v + ['domain' => $domain, 'at' => $now];
     $x['updated'] = $now;
     saveChat($data, $x);
     leadEmail($data, $x, 'new');
-    $first = preg_split('/\s+/', $name)[0];
-    out(200, ['ok' => true, 'reply' => "Thanks, {$first}. Ask me anything else. If you'd like our team to follow up, just say so or use \"Talk to our team\"."]);
+    $first = preg_split('/\s+/', $v['name'])[0];
+    out(200, ['ok' => true, 'reply' => (string)c('lead_thanks', "Thanks, {$first}. Ask me anything else. If you'd like our team to follow up, just say so or use \"Talk to our team\".")]);
 }
 
 if ($action !== 'ask') out(400, ['ok' => false, 'error' => 'bad_request']);
@@ -378,7 +410,7 @@ if (!$hasLead) {
     bump($data, 'd-' . $ipKey, 86400); bump($data, 'sd-' . $netKey, 86400); bump($data, 'g-min', 60); bump($data, 'g-hour', 3600);
 } elseif (spentToday($s, 'lead') >= (float)c('lead_daily_factor', 2.0) * $daily) {
     saveChat($data, $x);
-    out(200, ['ok' => true, 'reply' => "I'm very busy today. Our team has your details and will reply to {$x['lead']['email']} by email."]);
+    out(200, ['ok' => true, 'reply' => "I'm very busy today. Our team has your details and will contact you on " . contactOf($x['lead']) . '.']);
 }
 bump($data, 'h-' . $ipKey, 3600);
 bump($data, 'sh-' . $netKey, 3600);

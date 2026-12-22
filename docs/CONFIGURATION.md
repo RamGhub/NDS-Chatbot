@@ -28,6 +28,11 @@ A PHP file that returns an array. Template: `config/chatbot-config.sample.php`. 
 | --- | --- | --- |
 | `free_questions` | 3 | Answers before the details form |
 | `business_email_only` | `true` | Refuse free and throwaway email domains |
+| `lead_fields` | name, email, company, need required | Each of `name`, `phone`, `email`, `company`, `need`: `'required'`, `'optional'` or `'off'`. The widget builds the form from this |
+| `phone_pattern` | Indian mobile | Regular expression for the mobile number (spaces and dashes are removed first) |
+| `form_title` | `Tell us a little about you` | Heading of the details form |
+| `field_labels` | (built in) | Override field placeholders, e.g. `['need' => 'Which insurance do you need?']` |
+| `lead_thanks` | auto | Message after the form is submitted |
 
 ### AI
 
@@ -68,7 +73,7 @@ Check model IDs and prices at openrouter.ai/models before changing them. Pick mo
 | `asks_per_ip_hour` / `asks_per_block_hour` | 20 / 60 | All questions per connection or address block per hour |
 | `asks_per_chat` | 40 | Questions in one chat |
 | `min_seconds_between` | 2 | Minimum gap between messages |
-| `leads_per_ip_day` / `leads_per_domain_day` | 3 / 5 | Details forms per day |
+| `leads_per_ip_day` / `leads_per_domain_day` / `leads_per_phone_day` | 3 / 5 / 3 | Details forms per day (domain limit only with business-email mode) |
 | `max_message_chars` | 500 | Longest visitor message |
 | `cache_hours` | 24 | How long repeated first questions are answered from cache |
 | `retention_days` | 90 | Chat logs are deleted after this |

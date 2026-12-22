@@ -2,12 +2,12 @@
 
 A website AI assistant that answers prospective customers' questions from the client's own content, filters out non-business visitors, and turns real prospects into email leads, on ordinary shared hosting, for a few hundred rupees a month.
 
-Built by **Novelty Data Solutions LLP**. First deployed as **Nova** on [novelty-data.com](https://novelty-data.com) (December 2026).
+Built by **Novelty Data Solutions LLP**. Deployed as **Nova** on [novelty-data.com](https://novelty-data.com) (business leads, English) and **Roy** on nevergiveupinsurance.com (consumer insurance leads, English and Hindi), December 2026.
 
 ## What it does
 
 - **Answers instantly, 24x7**, only from a knowledge pack you write for the client (services, case studies, FAQs, contact details). It declines off-topic requests (homework, coding, general chat).
-- **Lead gate:** visitors get a few free questions (default 3), then a short form: name, **business email**, company, and what they're looking for. Gmail, Yahoo, Outlook.com and about 150,000 other free or throwaway email domains are refused.
+- **Lead gate:** visitors get a few free questions (default 3), then a short form. Each client chooses the fields (name, mobile, email, company, need: each required, optional or off). Business clients can require a **business email**, refusing Gmail, Yahoo, Outlook.com and about 150,000 other free or throwaway domains; consumer clients can ask for **name and mobile** with email optional (Indian mobile numbers are checked).
 - **Leads by email:** each lead, and later the full chat, is emailed to the client's sales inbox. Pricing questions and "Talk to our team" send a **HOT lead** email.
 - **No pricing talk** by default: cost questions are handed to the sales team.
 - **Spend control:** OpenRouter prepaid credits, a monthly cap, a daily allowance, an alert at 80%, and a polite "please email us" message at the cap.

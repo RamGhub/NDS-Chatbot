@@ -22,6 +22,12 @@ return [
     // ---- Lead gate ----
     'free_questions'      => 3,       // answers before the details form
     'business_email_only' => true,    // refuse Gmail, Yahoo and ~150k free/throwaway domains
+    // Details form: 'required', 'optional' or 'off' for each field. Default is the business form below.
+    // Consumer example: ['name' => 'required', 'phone' => 'required', 'email' => 'optional', 'company' => 'off', 'need' => 'off']
+    'lead_fields' => ['name' => 'required', 'phone' => 'off', 'email' => 'required', 'company' => 'required', 'need' => 'required'],
+    // 'phone_pattern' => '/^(?:\+?91|0)?[6-9]\d{9}$/',   // default: Indian mobile numbers
+    // 'form_title' => 'Tell us a little about you',
+    // 'field_labels' => ['need' => 'Which insurance are you looking for?'],
 
     // ---- AI (OpenRouter) ----
     'model'          => 'google/gemini-2.5-flash-lite',
@@ -53,7 +59,8 @@ return [
     'asks_per_chat'        => 40,
     'min_seconds_between'  => 2,
     'leads_per_ip_day'     => 3,
-    'leads_per_domain_day' => 5,
+    'leads_per_domain_day' => 5,      // only applies when business_email_only is on
+    'leads_per_phone_day'  => 3,
     'max_message_chars'    => 500,
     'cache_hours'          => 24,
     'retention_days'       => 90,

@@ -50,7 +50,7 @@
     '#ndsc-ask button{border:0;border-radius:12px;background:' + o.color + ';color:#fff;padding:0 14px;cursor:pointer}' +
     '#ndsc-ask button:disabled,#ndsc-input:disabled{opacity:.5;cursor:default}' +
     '#ndsc-lead{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-top:1px solid #E5E7EB;background:#fff}' +
-    '#ndsc-lead input{border:1px solid #CBD5E1;border-radius:10px;padding:9px 11px;font-size:14px}' +
+    '.ndsc-fields{display:flex;flex-direction:column;gap:8px}#ndsc-lead input{border:1px solid #CBD5E1;border-radius:10px;padding:9px 11px;font-size:14px}' +
     '#ndsc-lead button{border:0;border-radius:10px;background:' + o.color + ';color:#fff;padding:10px;font-weight:600;cursor:pointer}' +
     '.ndsc-t{font-weight:600;font-size:14.5px;margin:0}.ndsc-note{font-size:12px;color:#64748B;margin:0}.ndsc-note a{text-decoration:underline;color:inherit}' +
     '.ndsc-err{font-size:13px;color:#B91C1C;margin:0}.ndsc-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}' +
@@ -68,11 +68,7 @@
     '<section id="ndsc-panel" role="dialog" aria-label="' + esc(o.name) + ' chat" hidden>' +
       '<div id="ndsc-head"><div><strong>' + esc(o.name) + '</strong><span>' + esc(o.company ? o.company + "'s AI assistant" : 'AI assistant') + '</span></div><button id="ndsc-close" type="button" aria-label="Close chat">&times;</button></div>' +
       '<div id="ndsc-log" aria-live="polite"></div>' +
-      '<form id="ndsc-lead" hidden novalidate><p class="ndsc-t">Tell us a little about you</p>' +
-        '<input name="name" autocomplete="name" placeholder="Your name" maxlength="80">' +
-        '<input name="email" type="email" autocomplete="email" placeholder="Work email (not Gmail, Yahoo etc.)" maxlength="150">' +
-        '<input name="company" autocomplete="organization" placeholder="Company" maxlength="120">' +
-        '<input name="need" placeholder="What are you looking for?" maxlength="300">' +
+      '<form id="ndsc-lead" hidden novalidate><p class="ndsc-t">Tell us a little about you</p><div class="ndsc-fields"></div>' +
         '<input name="botcheck" class="ndsc-hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
         '<p class="ndsc-note">We\'ll use these details to reply to your enquiry.' + (o.privacy ? ' See our <a href="' + esc(o.privacy) + '">Privacy Policy</a>.' : '') + '</p>' +
         '<p class="ndsc-err" role="alert"></p><button type="submit">Continue</button></form>' +
@@ -91,7 +87,25 @@
     get: function () { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { return null; } },
     set: function (v) { try { sessionStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
   };
-  var fresh = function () { return { sid: null, msgs: [], gate: false, lead: false, left: null }; };
+  var fresh = function () { return { sid: null, msgs: [], gate: false, lead: false, left: null, form: null }; };
+  // Form fields come from the server (lead_fields in chatbot-config.php).
+  var FIELD = {
+    name: { type: 'text', ac: 'name', max: 80 }, phone: { type: 'tel', ac: 'tel', max: 20 },
+    email: { type: 'email', ac: 'email', max: 150 }, company: { type: 'text', ac: 'organization', max: 120 },
+    need: { type: 'text', ac: 'off', max: 300 }
+  };
+  function buildForm() {
+    var f = state.form || { title: 'Tell us a little about you', fields: [
+      { name: 'name', required: true, label: 'Your name' }, { name: 'email', required: true, label: 'Email' } ] };
+    lead.querySelector('.ndsc-t').textContent = f.title;
+    var box = lead.querySelector('.ndsc-fields'); box.innerHTML = '';
+    f.fields.forEach(function (x) {
+      var d = FIELD[x.name] || { type: 'text', ac: 'off', max: 150 }, i = document.createElement('input');
+      i.name = x.name; i.type = d.type; i.autocomplete = d.ac; i.maxLength = d.max; i.placeholder = x.label;
+      if (x.name === 'phone') i.inputMode = 'tel';
+      box.appendChild(i);
+    });
+  }
   var state = store.get() || fresh();
   var busy = false;
   var save = function () { store.set(state); };
@@ -118,6 +132,7 @@
     log.innerHTML = '';
     state.msgs.forEach(function (m) { bubble(m.r, m.t); });
     lead.hidden = !state.gate || state.lead;
+    if (!lead.hidden && !lead.querySelector('.ndsc-fields input')) buildForm();
     var locked = state.gate && !state.lead;
     input.disabled = locked; ask.querySelector('button').disabled = locked;
     left.textContent = (!state.lead && state.left !== null && !state.gate) ? state.left + ' free question' + (state.left === 1 ? '' : 's') + ' left' : '';
@@ -131,7 +146,7 @@
     if (state.sid) return Promise.resolve();
     return post({ action: 'start', page: location.pathname }).then(function (r) {
       if (!r.ok) { bubble('bot', 'Sorry, I\'m not available right now.' + contactLine); return; }
-      state.sid = r.sid; state.left = r.free; save(); add('bot', r.reply); render();
+      state.sid = r.sid; state.left = r.free; state.form = r.form || null; save(); add('bot', r.reply); render();
     });
   }
   function handle(r) {
@@ -147,7 +162,7 @@
     if (typeof r.left === 'number') state.left = r.left;
     if (r.gate || r.handoff) state.gate = true;
     save(); render();
-    if (!lead.hidden) lead.elements.namedItem('name').focus();
+    if (!lead.hidden) { var first = lead.querySelector('.ndsc-fields input'); if (first) first.focus(); }
   }
 
   openBtn.addEventListener('click', function () {
@@ -170,18 +185,24 @@
   lead.addEventListener('submit', function (e) {
     e.preventDefault();
     leadErr.textContent = '';
-    var v = function (n) { return lead.elements.namedItem(n).value; };
-    var b = { action: 'lead', sid: state.sid, name: v('name'), email: v('email'), company: v('company'), need: v('need'), botcheck: v('botcheck') };
-    if (!b.name.trim() || !b.company.trim() || !b.need.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email.trim())) { leadErr.textContent = 'Please fill in all four fields.'; return; }
+    var b = { action: 'lead', sid: state.sid, botcheck: lead.elements.namedItem('botcheck').value }, missing = false;
+    (state.form ? state.form.fields : []).forEach(function (x) {
+      var el = lead.elements.namedItem(x.name), val = el ? el.value.trim() : '';
+      b[x.name] = val;
+      if (x.required && !val) missing = true;
+    });
+    if (missing) { leadErr.textContent = 'Please fill in the required fields.'; return; }
+    if (b.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)) { leadErr.textContent = 'Please check the email address.'; return; }
     var btn = lead.querySelector('button'); btn.disabled = true;
     post(b).then(function (r) {
       btn.disabled = false;
       if (!r.ok) {
         leadErr.textContent = r.error === 'free_email' ? 'Please use your work email address. Personal addresses like Gmail or Yahoo aren\'t accepted.'
           : r.error === 'bad_domain' ? 'That email domain doesn\'t seem to receive email. Please check it.'
+          : r.error === 'bad_phone' ? 'Please enter a valid 10-digit mobile number.'
           : r.error === 'too_many' ? 'Too many forms sent today.' + contactLine
           : r.error === 'links' ? 'Please remove web links and try again.'
-          : r.error === 'invalid' ? 'Please fill in all four fields with a valid work email.'
+          : r.error === 'invalid' ? 'Please fill in the required fields correctly.'
           : 'Sorry, something went wrong. Please try again.' + contactLine;
         return;
       }
