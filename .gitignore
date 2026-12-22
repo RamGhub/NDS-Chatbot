@@ -1,0 +1,7 @@
+# Never commit real client settings or secrets
+chatbot-config.php
+chatbot-secrets.php
+chatbot-data/
+private/
+node_modules/
+.DS_Store

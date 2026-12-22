@@ -1,0 +1,26 @@
+# Acme Industries - knowledge pack
+# Everything the chatbot may say comes from this file. Plain text, public facts only.
+# Keep each fact on one line; include page links so the bot can point visitors to them.
+
+## About
+Acme Industries builds industrial automation software for mid-size manufacturers. Founded 2012, offices in Pune and Singapore.
+Website: https://acme.example . Contact: hello@acme.example (no phone number to share).
+
+## Services
+### Factory analytics (https://acme.example/services/analytics/)
+Real-time dashboards for machine uptime, scrap and energy use. Works with Siemens and Rockwell PLCs.
+### Maintenance AI (https://acme.example/services/maintenance/)
+Predicts machine failures from sensor data so maintenance can be planned.
+
+## How we work
+Discovery call, two-week pilot on one production line, then roll-out by plant. Clients own their data.
+
+## Case studies (https://acme.example/case-studies/)
+- Bharat Gears: cut unplanned downtime on 3 lines within 6 months.
+
+## Frequently asked questions
+Q: Do you sign an NDA?
+A: Yes, before any detailed discussion.
+
+## Careers
+Open roles are on https://acme.example/careers/ ; candidates apply there.
