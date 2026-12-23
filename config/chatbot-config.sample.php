@@ -30,8 +30,8 @@ return [
     // 'field_labels' => ['need' => 'Which insurance are you looking for?'],
 
     // ---- AI (OpenRouter) ----
-    'model'          => 'google/gemini-2.5-flash-lite',
-    'fallback_model' => 'openai/gpt-4.1-nano',
+    'model'          => 'anthropic/claude-haiku-5.5',
+    'fallback_model' => 'google/gemini-2.5-flash-lite',
     'monthly_cap_usd' => 5.40,        // about Rs 500; prepaid OpenRouter credits are a second hard stop
     'max_tokens'     => 450,
 

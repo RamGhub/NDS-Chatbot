@@ -273,7 +273,7 @@ TXT;
 }
 function callModel(array $messages): array {
     global $cfg;
-    $models = [(string)c('model', 'google/gemini-2.5-flash-lite'), (string)c('fallback_model', 'openai/gpt-4.1-nano')];
+    $models = [(string)c('model', 'anthropic/claude-haiku-5.5'), (string)c('fallback_model', 'google/gemini-2.5-flash-lite')];
     $payload = [
         'model' => $models[0], 'models' => $models, 'messages' => $messages,
         'max_tokens' => (int)c('max_tokens', 450), 'temperature' => 0.3,

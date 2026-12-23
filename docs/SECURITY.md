@@ -41,4 +41,4 @@
 
 ## Typical costs
 
-With `google/gemini-2.5-flash-lite` ($0.10 per million input tokens, $0.40 per million output tokens) and a 3,000-word knowledge pack, a question costs about $0.0006-0.001 (₹0.05-0.10). A ₹500 monthly cap covers several thousand questions. Hosting costs nothing extra on an existing plan.
+With `anthropic/claude-haiku-5.5` ($0.10 per million input tokens, $0.50 per million output tokens) and a 3,000-word knowledge pack, a question costs about $0.0006-0.001 (₹0.05-0.10). A ₹500 monthly cap covers several thousand questions. Hosting costs nothing extra on an existing plan.

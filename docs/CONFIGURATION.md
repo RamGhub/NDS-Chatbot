@@ -38,8 +38,8 @@ A PHP file that returns an array. Template: `config/chatbot-config.sample.php`. 
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `model` | `google/gemini-2.5-flash-lite` | OpenRouter model ID |
-| `fallback_model` | `openai/gpt-4.1-nano` | Used automatically if the first model fails |
+| `model` | `anthropic/claude-haiku-5.5` | OpenRouter model ID ($0.10 / $0.50 per million tokens, Dec 2026) |
+| `fallback_model` | `google/gemini-2.5-flash-lite` | Used automatically if the first model fails |
 | `monthly_cap_usd` | 5.40 | Monthly spend cap in USD (5.40 is about ₹500) |
 | `max_tokens` | 450 | Longest answer, in tokens |
 | `history_messages` | 12 | Earlier messages sent along for context |
