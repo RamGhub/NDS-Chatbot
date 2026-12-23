@@ -96,5 +96,7 @@ Check model IDs and prices at openrouter.ai/models before changing them. Pick mo
 | `data-placeholder` | `Ask about our services…` | Input placeholder |
 | `data-privacy` | (empty) | Privacy Policy link under the form |
 | `data-font` | system font | CSS font-family |
+| `data-offset-bottom` | `20` | Distance of the bubble from the bottom edge in pixels; raise it (e.g. `96`) if the site already has floating buttons there |
+| `data-side` | `right` | `left` to place the bubble bottom-left |
 
 The widget keeps the conversation in `sessionStorage` while the visitor moves between pages, and starts a new chat in a new tab or session.
